@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CalmPlan — Stress-free planning</title>
+<style>
+  :root { --bg:#f0f4ff; --card:#fff; --fg:#1f2330; --muted:#6b7280; --accent:#6366f1; --accent-soft:#e0e7ff; --risk:#ef4444; --border:#e0e7ff; --high:#fecaca; --med:#fde68a; --low:#bbf7d0; --personal:#fce7f3; --academic:#dbeafe; --work:#dcfce7; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; background:var(--bg); color:var(--fg); }
+  header { padding:16px 24px; background:linear-gradient(135deg,#6366f1,#ec4899); color:#fff; border-bottom:none; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  header h1, header .subtitle { color:#fff; }
+  .task { border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:8px; display:flex; gap:12px; align-items:flex-start; border-left:4px solid var(--accent); }
+  .task.personal { border-left-color:#ec4899; }
+  .task.academic { border-left-color:#3b82f6; }
+  .task.work { border-left-color:#10b981; }
+  header h1 { margin:0; font-size:20px; }
+  header .subtitle { color:var(--muted); font-size:13px; }
+  nav { display:flex; gap:6px; margin-left:auto; }
+  nav button { border:1px solid var(--border); background:var(--card); padding:6px 12px; border-radius:8px; cursor:pointer; font-size:13px; }
+  nav button.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+  main { max-width:1100px; margin:20px auto; padding:0 16px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:16px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  input,select,textarea { padding:8px 10px; border:1px solid var(--border); border-radius:8px; font-size:14px; }
+  button.primary { background:var(--accent); color:#fff; border:none; padding:8px 14px; border-radius:8px; cursor:pointer; font-size:14px; }
+  button.ghost { background:transparent; border:1px solid var(--border); padding:6px 10px; border-radius:8px; cursor:pointer; }
+  .task { border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:8px; display:flex; gap:12px; align-items:flex-start; }
+  .task.done { opacity:.5; text-decoration:line-through; }
+  .task .title { font-weight:600; }
+  .task .meta { font-size:12px; color:var(--muted); margin-top:4px; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; margin-right:4px; }
+  .badge.high{background:var(--high);color:#7f1d1d} .badge.med{background:var(--med);color:#78350f} .badge.low{background:var(--low);color:#14532d}
+  .badge.academic{background:#dbeafe;color:#1e3a8a} .badge.personal{background:#fce7f3;color:#831843} .badge.work{background:#e0e7ff;color:#312e81}
+  .risk { color:var(--risk); font-weight:600; }
+  .avail-grid { display:grid; grid-template-columns:90px repeat(7,1fr); gap:4px; }
+  .avail-cell { height:26px; border-radius:6px; border:1px solid var(--border); cursor:pointer; background:#f3f4f6; }
+  .avail-cell.high{background:var(--high)} .avail-cell.med{background:var(--med)} .avail-cell.low{background:var(--low)} .avail-cell.off{background:#e5e7eb}
+  .timetable { display:grid; grid-template-columns:60px repeat(7,1fr); gap:4px; }
+  .tt-cell { min-height:40px; border-radius:6px; border:1px solid var(--border); background:#fafafa; font-size:11px; padding:2px; }
+  .tt-block { background:var(--accent-soft); border-left:3px solid var(--accent); padding:2px 4px; border-radius:4px; margin-bottom:2px; }
+  .tt-block.personal { background:#fce7f3; border-left-color:#ec4899; }
+  .tt-block.academic { background:#dbeafe; border-left-color:#3b82f6; }
+  .tt-block.work { background:#dcfce7; border-left-color:#10b981; }
+  .shortlist { list-style:none; padding:0; } .shortlist li { padding:6px 0; border-bottom:1px solid var(--border); }
+  .muted { color:var(--muted); font-size:13px; } .hidden { display:none; }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>CalmPlan</h1><div class="subtitle">List your work. Get a calm, realistic plan.</div></div>
+  <nav>
+    <button data-tab="today" class="active">Today</button>
+    <button data-tab="plan">Plan</button>
+    <button data-tab="tasks">Tasks</button>
+    <button data-tab="avail">Availability</button>
+    <button data-tab="settings">Settings</button>
+  </nav>
+</header>
+<main>
+  <section id="tab-today">
+    <div class="card"><h3>Quick capture</h3>
+      <div class="row"><input id="qc" style="flex:1;min-width:200px" placeholder='e.g. "Bio report by Friday 5pm, 3 hours, high priority, needs focus"' /><button class="primary" id="qcBtn">Add</button></div>
+      <div id="qcPreview" class="muted" style="margin-top:8px"></div></div>
+    <div class="card"><h3>Today's focus</h3><ul id="shortlist" class="shortlist"></ul><div id="todayRisk" class="risk"></div></div>
+    <div class="card"><h3>All tasks</h3><div id="taskList"></div></div>
+  </section>
+  <section id="tab-plan" class="hidden">
+    <div class="card"><div class="row"><h3 style="margin:0">Weekly plan</h3><button class="ghost" id="replanBtn">Replan</button><span class="muted">Horizon: 14 days.</span></div><div class="timetable" id="timetable"></div></div>
+    <div class="card"><h3>At-risk &amp; deferred</h3><div id="riskPanel"></div></div>
+  </section>
+  <section id="tab-tasks" class="hidden">
+    <div class="card"><h3>Tasks</h3>
+      <div class="row" style="margin-bottom:10px">
+        <select id="filterKind"><option value="">All kinds</option><option value="personal">Personal</option><option value="academic">Academic</option><option value="work">Work</option></select>
+        <select id="filterStatus"><option value="">All status</option><option value="todo">To do</option><option value="done">Done</option><option value="deferred">Deferred</option></select>
+        <button class="ghost" id="clearDone">Clear done</button></div>
+      <div id="taskList2"></div></div>
+    <div class="card"><h3>Add / edit task</h3>
+      <div class="row">
+        <input id="tTitle" placeholder="Title" style="flex:2;min-width:160px" />
+        <select id="tKind"><option value="personal">Personal</option><option value="academic">Academic</option><option value="work">Work</option></select>
+        <select id="tPri"><option value="1">P1</option><option value="2">P2</option><option value="3" selected>P3</option><option value="4">P4</option><option value="5">P5</option></select>
+        <select id="tEnergy"><option value="high">High</option><option value="med" selected>Medium</option><option value="low">Low</option></select>
+        <input id="tDur" type="number" placeholder="Min" style="width:80px" />
+        <input id="tDue" type="date" />
+        <button class="primary" id="saveTask">Save</button>
+        <button class="ghost" id="cancelEdit">Cancel</button></div>
+      <input type="hidden" id="tId" /></div>
+  </section>
+  <section id="tab-avail" class="hidden">
+    <div class="card"><h3>Weekly availability &amp; energy</h3><p class="muted">Click a cell to cycle: off → low → medium → high. Hours 07:00–22:00.</p><div class="avail-grid" id="availGrid"></div></div>
+  </section>
+  <section id="tab-settings" class="hidden">
+    <div class="card"><h3>Preferences</h3><div class="row">
+      <label>Session (min) <input id="sSession" type="number" style="width:70px" /></label>
+      <label>Break (min) <input id="sBreak" type="number" style="width:70px" /></label>
+      <label>Daily cap (min) <input id="sCap" type="number" style="width:80px" /></label>
+      <label>Buffer % <input id="sBuffer" type="number" style="width:70px" /></label>
+      <label>Shortlist <input id="sShort" type="number" style="width:70px" /></label>
+      <label>Deadline buf (days) <input id="sDeadBuf" type="number" style="width:70px" /></label></div>
+      <button class="primary" id="savePrefs" style="margin-top:10px">Save</button></div>
+    <div class="card"><h3>Backup</h3><div class="row"><button class="ghost" id="exportBtn">Export JSON</button><input type="file" id="importFile" accept="application/json" /></div></div>
+    <div class="card"><h3>Optional AI</h3><p class="muted">Not required. Leave blank to stay fully offline.</p><div class="row">
+      <input id="aiKey" type="password" placeholder="API key" style="flex:1;min-width:200px" />
+      <input id="aiBase" placeholder="Base URL" style="flex:1;min-width:200px" />
+      <button class="ghost" id="saveAi">Save</button></div></div>
+  </section>
+</main>
+<script>
+const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat']; const HOURS=[]; for(let h=7;h<=21;h++) HOURS.push(h);
+let state={tasks:[],avail:[],prefs:{session:50,breakm:10,cap:300,buffer:20,shortlist:4,deadBuf:1},ai:{key:'',base:''}};
+function load(){try{const raw=localStorage.getItem('calmplan');if(raw){const p=JSON.parse(raw);state.tasks=p.tasks||[];state.avail=p.avail||[];state.prefs=Object.assign(state.prefs,p.prefs||{});state.ai=Object.assign(state.ai,p.ai||{});}}catch(e){} if(!state.avail.length)initAvail();}
+function save(){localStorage.setItem('calmplan',JSON.stringify(state));}
+function initAvail(){state.avail=[];for(let d=0;d<7;d++)for(let h=7;h<=21;h++){let e='off';if(d>=1&&d<=5&&h>=9&&h<17)e='med';state.avail.push({day:d,hour:h,energy:e});}}
+function uid(){return 't'+Math.random().toString(36).slice(2,9);}
+function today(){const d=new Date();d.setHours(0,0,0,0);return d;}
+function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x;}
+function fmtDate(d){return d.toISOString().slice(0,10);}
+function parseDate(s){if(!s)return null;const d=new Date(s+'T00:00:00');return isNaN(d)?null:d;}
+const ER={high:3,med:2,low:1,off:0};
+function parseCapture(text){
+  const t=text.trim(); if(!t) return null;
+  let title=t,due=null,dur=null,pri=3,energy='med',kind='personal';
+  const iso=t.match(/\b(\d{4}-\d{2}-\d{2})\b/); if(iso){due=iso[1];title=title.replace(iso[0],'').trim();}
+  const dayNames=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+  const byDay=t.toLowerCase().match(/\bby\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/);
+  if(byDay&&!due){const idx=dayNames.indexOf(byDay[1]);let d=today();while(d.getDay()!==idx)d=addDays(d,1);due=fmtDate(d);title=title.replace(new RegExp(byDay[0],'i'),'').trim();}
+  const durH=t.match(/(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|h)\b/i); const durM=t.match(/(\d+)\s*(?:minutes?|mins?|m)\b/i);
+  if(durH){dur=Math.round(parseFloat(durH[1])*60);title=title.replace(durH[0],'').trim();}
+  else if(durM){dur=parseInt(durM[1]);title=title.replace(durM[0],'').trim();}
+  const priM=t.match(/\b(high|medium|low)\s*priority\b/i)||t.match(/\bp([1-5])\b/i);
+  if(priM){if(/high/i.test(priM[0]))pri=5;else if(/medium/i.test(priM[0]))pri=3;else if(/low/i.test(priM[0]))pri=1;else pri=parseInt(priM[1]);title=title.replace(new RegExp(priM[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'),'').trim();}
+  if(/needs?\s*focus|deep\s*work|hard/i.test(t))energy='high';
+  if(/easy|admin|quick|light/i.test(t))energy='low';
+  if(/bio|report|essay|assignment|exam|study|homework/i.test(t))kind='academic';
+  title=title.replace(/[,\s]+$/,'').replace(/^[\s,]+/,'').trim(); if(!title)title='New task';
+  return {title,due,dur:dur||60,pri,energy,kind};
+}
+function buildSlots(){const slots=[];const start=today();for(let i=0;i<14;i++){const d=addDays(start,i);const wd=d.getDay();for(let h=7;h<=21;h++){const rule=state.avail.find(a=>a.day===wd&&a.hour===h);const energy=rule?rule.energy:'off';if(energy==='off')continue;slots.push({date:fmtDate(d),day:wd,hour:h,energy,usedMin:0,capMin:60});}}return slots;}
+function scoreTask(task,nowDate){const due=task.due?parseDate(task.due):null;let daysUntil=14;if(due)daysUntil=Math.max(0,Math.round((due-nowDate)/86400000)-(state.prefs.deadBuf||0));const urgency=Math.max(0,1-daysUntil/14);const pri=task.priority||3;const effortH=(task.estimate||60)/60;return pri*2+urgency*6-effortH*0.2;}
+function schedule(){
+  const now=today();const slots=buildSlots();const dayUsed={};slots.forEach(s=>{dayUsed[s.date]=0;});
+  const tasks=state.tasks.filter(t=>t.status!=='done'&&t.status!=='deferred');
+  const doneIds=new Set(state.tasks.filter(t=>t.status==='done').map(t=>t.id));
+  const ready=tasks.filter(t=>(t.deps||[]).every(d=>doneIds.has(d)));
+  const blocked=tasks.filter(t=>!(t.deps||[]).every(d=>doneIds.has(d)));
+  ready.sort((a,b)=>scoreTask(b,now)-scoreTask(a,now));
+  const blocks=[];const atRisk=[];const session=state.prefs.session||50;
+  for(const task of ready){
+    const est=task.estimate||60;let remaining=est;
+    const deadline=task.due?parseDate(task.due):addDays(now,14);
+    const candSlots=slots.filter(s=>parseDate(s.date)<=deadline).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.hour-b.hour);
+    while(remaining>0){
+      const chunk=Math.min(session,remaining);
+      const slot=candSlots.find(s=>{if(s.usedMin+chunk>s.capMin)return false;if(dayUsed[s.date]+chunk>state.prefs.cap)return false;const te=task.energy==='med'?'med':task.energy;if(ER[te]>ER[s.energy])return false;return true;});
+      if(!slot)break;
+      blocks.push({taskId:task.id,date:slot.date,hour:slot.hour,minutes:chunk,startMin:slot.usedMin});
+      slot.usedMin+=chunk+(state.prefs.breakm||0);if(slot.usedMin>slot.capMin)slot.usedMin=slot.capMin;
+      dayUsed[slot.date]+=chunk;remaining-=chunk;
+    }
+    if(remaining>0)atRisk.push({task,remaining});
+  }
+  blocked.forEach(t=>atRisk.push({task:t,remaining:t.estimate||60,blocked:true}));
+  const todayStr=fmtDate(now);const todayTaskIds=new Set(blocks.filter(b=>b.date===todayStr).map(b=>b.taskId));
+  let shortlistIds=[...todayTaskIds];
+  if(shortlistIds.length<state.prefs.shortlist){
+    const extras=ready.filter(t=>!todayTaskIds.has(t.id)).sort((a,b)=>{const da=a.due?parseDate(a.due):addDays(now,99);const db=b.due?parseDate(b.due):addDays(now,99);return da-db;}).slice(0,state.prefs.shortlist-shortlistIds.length).map(t=>t.id);
+    shortlistIds=shortlistIds.concat(extras);
+  }
+  shortlistIds=shortlistIds.slice(0,state.prefs.shortlist);
+  return {blocks,atRisk,shortlistIds,dayUsed};
+}
+function render(){renderTaskList();renderAvail();renderPlan();renderToday();renderSettings();}
+function renderTaskList(){
+  const filters={kind:document.getElementById('filterKind')?.value,status:document.getElementById('filterStatus')?.value};
+  const containers=[document.getElementById('taskList'),document.getElementById('taskList2')].filter(Boolean);
+  const filtered=state.tasks.filter(t=>{if(filters.kind&&t.kind!==filters.kind)return false;if(filters.status&&t.status!==filters.status)return false;return true;});
+  const html=filtered.length?filtered.map(t=>`<div class="task ${t.kind} ${t.status==='done'?'done':''}"><div style="flex:1"><div class="title">${esc(t.title)}</div><div class="meta"><span class="badge ${t.kind}">${t.kind}</span><span class="badge ${t.energy==='high'?'high':t.energy==='med'?'med':'low'}">${t.energy}</span> P${t.priority} · ${t.estimate}min ${t.due?'· due '+t.due:''} ${t.status?'· '+t.status:''}</div></div><div class="row"><button class="ghost" onclick="editTask('${t.id}')">Edit</button><button class="ghost" onclick="toggleDone('${t.id}')">${t.status==='done'?'Undo':'Done'}</button><button class="ghost" onclick="deleteTask('${t.id}')">Del</button></div></div>`).join(''):'<p class="muted">No tasks yet.</p>';
+  containers.forEach(c=>c.innerHTML=html);
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function toggleDone(id){const t=state.tasks.find(x=>x.id===id);if(!t)return;t.status=t.status==='done'?'todo':'done';if(t.status==='done')t.completedAt=new Date().toISOString();save();render();}
+function deleteTask(id){state.tasks=state.tasks.filter(x=>x.id!==id);save();render();}
+function editTask(id){const t=state.tasks.find(x=>x.id===id);if(!t)return;document.getElementById('tId').value=t.id;document.getElementById('tTitle').value=t.title;document.getElementById('tKind').value=t.kind;document.getElementById('tPri').value=t.priority;document.getElementById('tEnergy').value=t.energy;document.getElementById('tDur').value=t.estimate;document.getElementById('tDue').value=t.due||'';switchTab('tasks');}
+function saveTask(){const id=document.getElementById('tId').value;const title=document.getElementById('tTitle').value.trim();if(!title){alert('Title required');return;}const data={title,kind:document.getElementById('tKind').value,priority:parseInt(document.getElementById('tPri').value),energy:document.getElementById('tEnergy').value,estimate:parseInt(document.getElementById('tDur').value)||60,due:document.getElementById('tDue').value||null};if(id){const t=state.tasks.find(x=>x.id===id);Object.assign(t,data);}else{state.tasks.push({id:uid(),status:'todo',deps:[],tags:[],createdAt:new Date().toISOString(),...data});}document.getElementById('tId').value='';document.getElementById('tTitle').value='';document.getElementById('tDur').value='';document.getElementById('tDue').value='';save();render();}
+function renderAvail(){const grid=document.getElementById('availGrid');if(!grid)return;let html='<div></div>'+DAYS.map(d=>`<div style="text-align:center;font-size:12px;font-weight:600">${d}</div>`).join('');for(const h of HOURS){html+=`<div style="font-size:12px;padding:4px 0">${String(h).padStart(2,'0')}:00</div>`;for(let d=0;d<7;d++){const cell=state.avail.find(a=>a.day===d&&a.hour===h);const e=cell?cell.energy:'off';html+=`<div class="avail-cell ${e}" data-day="${d}" data-hour="${h}"></div>`;}}grid.innerHTML=html;grid.querySelectorAll('.avail-cell').forEach(c=>{c.addEventListener('click',()=>{const d=parseInt(c.dataset.day),h=parseInt(c.dataset.hour);const cell=state.avail.find(a=>a.day===d&&a.hour===h);const order=['off','low','med','high'];const next=order[(order.indexOf(cell.energy)+1)%order.length];cell.energy=next;c.className='avail-cell '+next;save();});});}
+function renderPlan(){const tt=document.getElementById('timetable');if(!tt)return;const plan=schedule();const now=today();const dates=[];for(let i=0;i<7;i++)dates.push(addDays(now,i));let html='<div></div>'+dates.map(d=>`<div style="text-align:center;font-size:12px;font-weight:600">${DAYS[d.getDay()]}<br>${d.getDate()}</div>`).join('');for(const h of HOURS){html+=`<div style="font-size:12px;padding:4px 0">${String(h).padStart(2,'0')}:00</div>`;for(let i=0;i<7;i++){const dateStr=fmtDate(dates[i]);const blocksHere=plan.blocks.filter(b=>b.date===dateStr&&b.hour===h);let cellContent=blocksHere.map(b=>{const t=state.tasks.find(x=>x.id===b.taskId);return `<div class="tt-block ${t?t.kind:''}">${esc(t?t.title:'?')} (${b.minutes}m)</div>`;}).join('');html+=`<div class="tt-cell">${cellContent}</div>`;}}tt.innerHTML=html;const rp=document.getElementById('riskPanel');let rhtml='';if(plan.atRisk.length){rhtml+='<p class="risk">At risk (won\'t fit before deadline):</p><ul>';plan.atRisk.forEach(a=>{rhtml+=`<li>${esc(a.task.title)} — ${a.blocked?'blocked by dependency':'needs '+a.remaining+' min more'}${a.task.due?' (due '+a.task.due+')':''}</li>`;});rhtml+='</ul>';}else{rhtml+='<p class="muted">Nothing at risk. Realistic capacity.</p>';}rhtml+='<p class="muted" style="margin-top:8px">Minutes scheduled per day:</p><div class="row">';Object.keys(plan.dayUsed).slice(0,7).forEach(d=>{rhtml+=`<span class="badge med">${d.slice(5)}: ${plan.dayUsed[d]}/${state.prefs.cap}</span>`;});rhtml+='</div>';rp.innerHTML=rhtml;}
+function renderToday(){const plan=schedule();const sl=document.getElementById('shortlist');const items=plan.shortlistIds.map(id=>state.tasks.find(t=>t.id===id)).filter(Boolean);sl.innerHTML=items.length?items.map(t=>`<li><span class="badge ${t.kind}">${t.kind}</span><strong>${esc(t.title)}</strong><span class="muted"> · P${t.priority} · ${t.estimate}min${t.due?' · due '+t.due:''}</span></li>`).join(''):'<li class="muted">Nothing scheduled for today.</li>';const risk=document.getElementById('todayRisk');const todayAtRisk=plan.atRisk.filter(a=>a.task.due&&a.task.due<=fmtDate(today()));risk.textContent=todayAtRisk.length?`${todayAtRisk.length} task(s) at risk today.`:'';}
+function renderSettings(){const p=state.prefs;const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v;};set('sSession',p.session);set('sBreak',p.breakm);set('sCap',p.cap);set('sBuffer',p.buffer);set('sShort',p.shortlist);set('sDeadBuf',p.deadBuf);const k=document.getElementById('aiKey');if(k)k.value=state.ai.key||'';const b=document.getElementById('aiBase');if(b)b.value=state.ai.base||'';}
+function switchTab(name){document.querySelectorAll('section').forEach(s=>s.classList.add('hidden'));document.getElementById('tab-'+name).classList.remove('hidden');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+document.getElementById('qcBtn').addEventListener('click',()=>{const text=document.getElementById('qc').value;const parsed=parseCapture(text);if(!parsed)return;document.getElementById('qcPreview').textContent=`Parsed: "${parsed.title}" · due ${parsed.due||'none'} · ${parsed.dur}min · P${parsed.pri} · ${parsed.energy} · ${parsed.kind}`;state.tasks.push({id:uid(),status:'todo',deps:[],tags:[],createdAt:new Date().toISOString(),title:parsed.title,kind:parsed.kind,priority:parsed.pri,energy:parsed.energy,estimate:parsed.dur,due:parsed.due});document.getElementById('qc').value='';save();render();});
+document.getElementById('saveTask').addEventListener('click',saveTask);
+document.getElementById('cancelEdit').addEventListener('click',()=>{document.getElementById('tId').value='';document.getElementById('tTitle').value='';document.getElementById('tDur').value='';document.getElementById('tDue').value='';});
+document.getElementById('filterKind').addEventListener('change',renderTaskList);
+document.getElementById('filterStatus').addEventListener('change',renderTaskList);
+document.getElementById('clearDone').addEventListener('click',()=>{state.tasks=state.tasks.filter(t=>t.status!=='done');save();render();});
+document.getElementById('replanBtn').addEventListener('click',render);
+document.getElementById('savePrefs').addEventListener('click',()=>{state.prefs.session=parseInt(document.getElementById('sSession').value)||50;state.prefs.breakm=parseInt(document.getElementById('sBreak').value)||10;state.prefs.cap=parseInt(document.getElementById('sCap').value)||300;state.prefs.buffer=parseInt(document.getElementById('sBuffer').value)||20;state.prefs.shortlist=parseInt(document.getElementById('sShort').value)||4;state.prefs.deadBuf=parseInt(document.getElementById('sDeadBuf').value)||1;save();render();alert('Saved');});
+document.getElementById('exportBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='calmplan-backup.json';a.click();URL.revokeObjectURL(url);});
+document.getElementById('importFile').addEventListener('change',(e)=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=(ev)=>{try{const p=JSON.parse(ev.target.result);state.tasks=p.tasks||state.tasks;state.avail=p.avail||state.avail;state.prefs=Object.assign(state.prefs,p.prefs||{});state.ai=Object.assign(state.ai,p.ai||{});save();render();alert('Imported');}catch(err){alert('Invalid file');}};reader.readAsText(file);});
+document.getElementById('saveAi').addEventListener('click',()=>{state.ai.key=document.getElementById('aiKey').value.trim();state.ai.base=document.getElementById('aiBase').value.trim();save();alert('Saved');});
+load();render();
+</script>
+</body>
+</html>
